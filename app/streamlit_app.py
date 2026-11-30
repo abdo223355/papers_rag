@@ -83,6 +83,8 @@ with st.sidebar:
     if st.button("🗑️ Clear chat", use_container_width=True):
         st.session_state["messages"] = []
         st.rerun()
+    st.divider()
+    st.caption("Prepared by **Abdelrahman Mohamed Ezz**")
 
 # ---------------- chat history ----------------
 # Each message: {"role": "user" | "assistant", "content": str, "chunks": list, "route": dict}
