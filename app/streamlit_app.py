@@ -1,6 +1,7 @@
 """
-Demo:  streamlit run app/streamlit_app.py
+Chat demo:  streamlit run app/streamlit_app.py
 
+You type to the agent in a chat box; every answer shows its route and its sources.
 Online (Streamlit Community Cloud): put LLM_API_KEY, LLM_BASE_URL, CHAT_MODEL and
 APP_PASSWORD in the app's Settings -> Secrets. Nothing secret is stored in the code.
 """
@@ -43,10 +44,8 @@ def password_ok():
 
 load_secrets_into_environment()
 
-st.title("📚 Ask the NLP / Deep Learning papers")
-st.caption("Attention · Word2Vec · Seq2Seq · Distilling · Adam · Deep nets for poets")
-
 if not password_ok():
+    st.title("📚 Papers RAG")
     st.stop()
 
 from src.download_papers import ensure_papers
@@ -62,32 +61,72 @@ def get_system():
 
 system = get_system()
 
-with st.expander("How it works"):
+# ---------------- sidebar ----------------
+with st.sidebar:
+    st.header("📚 Papers RAG")
+    st.caption("Attention · Word2Vec · Seq2Seq · Distilling · Adam · Deep nets for poets")
     st.markdown(
-        "1. **Router** (LangGraph): language + question type → word budget (1024 or 1536 words)\n"
-        "2. **Retrieve**: BM25 (keywords) + dense embeddings (cosine), merged with **RRF**\n"
-        "3. **Generate**: a chat model answers **only** from the retrieved chunks, with [n] citations\n\n"
-        "Settings chosen by experiments on 43 questions: cleaned PyMuPDF text, sentence chunks of 64 words, hybrid retrieval."
+        "**How the agent works (LangGraph)**\n"
+        "1. **Router**: language + question type → word budget\n"
+        "2. **Retrieve**: BM25 + dense (cosine), merged with **RRF**\n"
+        "3. **Generate**: answers **only** from the retrieved chunks, with [n] citations"
     )
+    st.markdown("**Try:**")
+    examples = [
+        "Why do we divide by the square root of d_k in attention?",
+        "ليه Adam بيعمل bias correction؟",
+        "How do Word2Vec and Seq2Seq differ in handling the softmax?",
+    ]
+    for example in examples:
+        if st.button(example, use_container_width=True):
+            st.session_state["pending_question"] = example
+    if st.button("🗑️ Clear chat", use_container_width=True):
+        st.session_state["messages"] = []
+        st.rerun()
 
-examples = [
-    "Why do we divide by the square root of d_k in attention?",
-    "ليه Adam بيعمل bias correction؟",
-    "How do Word2Vec and Seq2Seq differ in handling the softmax?",
-]
-choice = st.selectbox("Try an example or write your own", [""] + examples)
-question = st.text_input("Your question (Arabic or English)", value=choice)
+# ---------------- chat history ----------------
+# Each message: {"role": "user" | "assistant", "content": str, "chunks": list, "route": dict}
+if "messages" not in st.session_state:
+    st.session_state["messages"] = []
+
+st.title("💬 Chat with the papers")
+st.caption("Ask in Arabic or English. Every answer shows the passages it came from.")
+
+
+def show_sources(message):
+    route = message.get("route")
+    if route:
+        st.caption(f"Router: language={route['language']}, type={route['type']}, "
+                   f"word budget={route['word_budget']}, chunks used={len(message['chunks'])}")
+    if message.get("chunks"):
+        with st.expander(f"📄 Sources ({len(message['chunks'])})"):
+            number = 1
+            for chunk in message["chunks"]:
+                st.markdown(f"**[{number}] {chunk['paper']} — {page_label(chunk)}**")
+                st.write(chunk["text"])
+                number = number + 1
+
+
+for message in st.session_state["messages"]:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+        if message["role"] == "assistant":
+            show_sources(message)
+
+# ---------------- new question ----------------
+typed = st.chat_input("Write your question to the agent...")
+question = typed or st.session_state.pop("pending_question", None)
 
 if question:
-    with st.spinner("Searching and answering..."):
-        result = system.ask(question)
-    st.markdown("### Answer")
-    st.write(result["answer"])
-    st.caption(f"Router: language={result['route']['language']}, type={result['route']['type']}, "
-               f"word budget={result['route']['word_budget']}, chunks used={len(result['chunks'])}")
-    st.markdown("### Sources")
-    number = 1
-    for chunk in result["chunks"]:
-        with st.expander(f"[{number}] {chunk['paper']} — {page_label(chunk)}"):
-            st.write(chunk["text"])
-        number = number + 1
+    st.session_state["messages"].append({"role": "user", "content": question})
+    with st.chat_message("user"):
+        st.markdown(question)
+
+    with st.chat_message("assistant"):
+        with st.spinner("Routing, searching the papers and writing the answer..."):
+            result = system.ask(question)
+        reply = {"role": "assistant", "content": result["answer"],
+                 "chunks": result["chunks"], "route": result["route"]}
+        st.markdown(reply["content"])
+        show_sources(reply)
+    st.session_state["messages"].append(reply)
