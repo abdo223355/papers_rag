@@ -83,8 +83,6 @@ with st.sidebar:
     if st.button("🗑️ Clear chat", use_container_width=True):
         st.session_state["messages"] = []
         st.rerun()
-    st.divider()
-    st.caption("Prepared by **Abdelrahman Mohamed Ezz**")
 
 # ---------------- chat history ----------------
 # Each message: {"role": "user" | "assistant", "content": str, "chunks": list, "route": dict}
@@ -117,6 +115,21 @@ for message in st.session_state["messages"]:
 
 # ---------------- new question ----------------
 typed = st.chat_input("Write your question to the agent...")
+
+# small "prepared by" line pinned just under the chat box
+st.markdown(
+    """
+    <style>
+    .prepared-by {
+        position: fixed; bottom: 4px; left: 0; right: 0;
+        text-align: center; font-size: 12px; opacity: 0.75;
+        z-index: 1000; pointer-events: none;
+    }
+    </style>
+    <div class="prepared-by">Prepared by <b>Abdelrahman Mohamed Ezz</b></div>
+    """,
+    unsafe_allow_html=True,
+)
 question = typed or st.session_state.pop("pending_question", None)
 
 if question:
