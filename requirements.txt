@@ -1,0 +1,11 @@
+# For Streamlit Community Cloud (local install: pip install -e .)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+pymupdf
+pypdf
+numpy
+sentence-transformers
+openai
+python-dotenv
+streamlit
+langgraph

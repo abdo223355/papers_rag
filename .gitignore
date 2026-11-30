@@ -1,0 +1,32 @@
+# أسرار
+.env
+*.env
+!.env.example
+
+# داتا (الأبحاث مننشرهاش + ملفات كبيرة/قابلة لإعادة التوليد)
+papers/*
+!papers/deepnets.pdf
+data/papers/
+data/cache/
+data/figures/
+data/corpus/
+chroma_db/
+*.sqlite3
+
+# Streamlit local secrets
+.streamlit/secrets.toml
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# نظام/محررات
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
